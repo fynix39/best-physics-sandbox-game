@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TumbleWorks — Build it. Break it. Drive it.</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #22303c; }
+  body {
+    font-family: Lexend, system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: #f2f5f7; overflow: hidden;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  #toolbar {
+    width: 1280px; max-width: 100vw;
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    padding: 8px 10px; background: #2c3e4d; border-bottom: 2px solid #1a2833;
+  }
+  #toolbar .logo {
+    font-size: 20px; font-weight: 800; letter-spacing: 0.5px;
+    color: #ffd23e; margin-right: 8px; white-space: nowrap;
+  }
+  #toolbar .logo small { color: #bfe6f7; font-weight: 600; font-size: 12px; }
+  .tool {
+    border: 2px solid #4a6172; background: #3a4f61; color: #eaf2f7;
+    border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 13px;
+    font-weight: 700; cursor: pointer; white-space: nowrap;
+  }
+  .tool:hover { background: #4a6378; }
+  .tool.active { background: #ffd23e; color: #22303c; border-color: #e8b64c; }
+  .tool .k {
+    display: inline-block; min-width: 16px; text-align: center;
+    background: rgba(0,0,0,0.25); border-radius: 4px; font-size: 11px;
+    padding: 1px 4px; margin-right: 5px;
+  }
+  .tool.active .k { background: rgba(0,0,0,0.18); }
+  #toolbar .sep { width: 2px; height: 26px; background: #4a6172; margin: 0 4px; }
+  #toolbar .ctl {
+    display: flex; align-items: center; gap: 6px; font-size: 12px;
+    font-weight: 700; color: #cfe3ef; white-space: nowrap;
+  }
+  #toolbar input[type="range"] { width: 90px; accent-color: #ffd23e; }
+  #stage { position: relative; width: 1280px; max-width: 100vw; }
+  canvas { display: block; width: 1280px; max-width: 100vw; height: auto; background: #7ec8f2; }
+  #challenges {
+    position: absolute; top: 10px; right: 10px; width: 250px;
+    background: rgba(34, 48, 60, 0.88); border: 2px solid rgba(255,255,255,0.25);
+    border-radius: 10px; padding: 10px 12px; font-size: 13px;
+  }
+  #challenges h2 { font-size: 13px; letter-spacing: 1px; color: #ffd23e; margin-bottom: 6px; }
+  #challenges li { list-style: none; padding: 3px 0; color: #dfe9ef; }
+  #challenges li.done { color: #8fe388; text-decoration: line-through; }
+  #challenges li .box { display: inline-block; width: 14px; }
+  #message {
+    position: absolute; left: 12px; bottom: 14px;
+    background: rgba(34, 48, 60, 0.92); border: 2px solid #ffd23e;
+    color: #fff; font-weight: 700; font-size: 15px; padding: 8px 16px;
+    border-radius: 999px; white-space: nowrap; display: none;
+  }
+  #hud {
+    position: absolute; left: 10px; top: 10px;
+    background: rgba(34, 48, 60, 0.88); border: 2px solid rgba(255,255,255,0.25);
+    border-radius: 10px; padding: 8px 12px; font-size: 13px; font-weight: 700;
+    line-height: 1.5;
+  }
+  #hud .big { font-size: 17px; color: #ffd23e; }
+  #status { position: absolute; left: -9999px; top: auto; width: 1px; height: 1px; overflow: hidden; }
+  #helpbar {
+    width: 1280px; max-width: 100vw; padding: 6px 12px; font-size: 12px;
+    color: #a9bfcd; background: #22303c; text-align: center;
+  }
+  #helpbar b { color: #eaf2f7; }
+</style>
+</head>
+<body>
+  <div id="toolbar">
+    <div class="logo">TUMBLEWORKS <small>physics sandbox</small></div>
+    <div id="tools"></div>
+    <div class="sep"></div>
+    <button class="tool" id="btn-tower" title="Build a wobbly tower">Tower</button>
+    <button class="tool" id="btn-bridge" title="Planks across the gap">Bridge</button>
+    <button class="tool" id="btn-catapult" title="Lever + loaded ball">Catapult</button>
+    <button class="tool" id="btn-wrecker" title="Wrecking ball on a rope">Wrecker</button>
+    <div class="sep"></div>
+    <button class="tool" id="btn-undo" title="Undo (Ctrl+Z)">Undo</button>
+    <button class="tool" id="btn-pause" title="Pause (P)">Pause</button>
+    <button class="tool" id="btn-clear" title="Clear the yard">Clear</button>
+    <button class="tool" id="btn-mute" title="Sound on/off (M)">Sound: on</button>
+    <div class="ctl"><label for="gravity">Gravity</label>
+      <input type="range" id="gravity" min="0" max="200" value="100">
+      <span id="gravity-val">1.0×</span>
+    </div>
+  </div>
+  <div id="stage">
+    <canvas id="game" width="1280" height="720"></canvas>
+    <div id="hud"><span class="big">TUMBLEWORKS</span><br>
+      <span id="hud-parts">0 parts</span> · <span id="hud-broken">0 joints snapped</span><br>
+      <span id="hud-drive">Drive: A / D &nbsp;·&nbsp; Boost: Space</span>
+    </div>
+    <div id="challenges">
+      <h2>★ CHALLENGES</h2>
+      <ul id="challenge-list"></ul>
+    </div>
+    <div id="message"></div>
+  </div>
+  <div id="helpbar">
+    <b>1–9</b> tools · <b>drag</b> planks &amp; parts · <b>A/D</b> drive the vehicle · <b>Space</b> boost ·
+    <b>P</b> pause · <b>Ctrl+Z</b> undo · joints snap when overloaded — build strong, then break it!
+  </div>
+  <div id="status" aria-live="polite"></div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
